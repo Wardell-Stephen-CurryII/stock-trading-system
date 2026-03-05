@@ -1,0 +1,439 @@
+{% extends "base.html" %}
+
+{% block title %}持仓管理 - 小嗨的金库系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h4 class="mb-0"><i class="bi bi-briefcase me-2"></i>持仓管理</h4>
+            <div class="d-flex gap-2">
+                <button class="btn btn-outline-secondary btn-refresh" id="refreshBtn" onclick="refreshPrices()">
+                    <i class="bi bi-arrow-clockwise me-1"></i>刷新价格
+                </button>
+                <a href="/trade" class="btn btn-primary">
+                    <i class="bi bi-plus-circle me-1"></i>新增交易
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 汇总卡片 -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+        <div class="card">
+            <div class="card-body text-center">
+                <div class="text-muted small">总市值</div>
+                <div class="h4 mb-0" id="totalValue">--</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card">
+            <div class="card-body text-center">
+                <div class="text-muted small">总成本</div>
+                <div class="h4 mb-0" id="totalCost">--</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card">
+            <div class="card-body text-center">
+                <div class="text-muted small">总盈亏</div>
+                <div class="h4 mb-0" id="totalProfit">--</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card">
+            <div class="card-body text-center">
+                <div class="text-muted small">持仓数量</div>
+                <div class="h4 mb-0" id="assetCount">--</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 持仓列表 -->
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover" id="portfolioTable">
+                <thead>
+                    <tr>
+                        <th>代码</th>
+                        <th>名称</th>
+                        <th>类型</th>
+                        <th class="text-end">持仓数量</th>
+                        <th class="text-end">成本价</th>
+                        <th class="text-end">现价</th>
+                        <th class="text-end">市值</th>
+                        <th class="text-end">盈亏</th>
+                        <th class="text-end">盈亏率</th>
+                        <th class="text-center">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="portfolioBody">
+                    <tr>
+                        <td colspan="10" class="text-center text-muted py-5">
+                            <div class="spinner-border spinner-border-sm me-2"></div>加载中...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- 空状态 -->
+<div id="emptyState" class="card d-none">
+    <div class="card-body empty-state">
+        <i class="bi bi-inbox"></i>
+        <h5>暂无持仓</h5>
+        <p>您还没有任何持仓记录，开始您的第一笔投资吧！</p>
+        <a href="/trade" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-2"></i>新增交易
+        </a>
+    </div>
+</div>
+
+<!-- 卖出确认模态框 -->
+<div class="modal fade" id="sellModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-dash-circle text-danger me-2"></i>卖出确认
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="sellForm">
+                    <input type="hidden" id="sellCode">
+                    <div class="mb-3">
+                        <label class="form-label">资产</label>
+                        <input type="text" class="form-control" id="sellAssetName" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">可卖数量</label>
+                        <input type="text" class="form-control" id="sellAvailable" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">卖出数量</label>
+                        <input type="number" class="form-control" id="sellQuantity" required min="1" step="1">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">卖出价格</label>
+                        <input type="number" class="form-control" id="sellPrice" required min="0" step="0.001">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">手续费</label>
+                        <input type="number" class="form-control" id="sellFee" value="0" min="0" step="0.01">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">备注</label>
+                        <input type="text" class="form-control" id="sellNote">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-sell" onclick="confirmSell()">确认卖出</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let portfolioData = [];
+let dataTable = null;
+
+// 页面加载
+document.addEventListener('DOMContentLoaded', () => {
+    loadPortfolio();
+});
+
+// 加载持仓数据
+async function loadPortfolio() {
+    try {
+        portfolioData = await API.getPortfolio();
+        renderPortfolio();
+        updateSummary();
+    } catch (error) {
+        console.error('加载持仓失败:', error);
+        Toast.error('加载持仓失败: ' + error.message);
+    }
+}
+
+// 渲染持仓列表
+function renderPortfolio() {
+    const tbody = document.getElementById('portfolioBody');
+    const table = document.getElementById('portfolioTable').parentElement.parentElement;
+    const emptyState = document.getElementById('emptyState');
+    
+    if (!portfolioData || portfolioData.length === 0) {
+        table.classList.add('d-none');
+        emptyState.classList.remove('d-none');
+        return;
+    }
+    
+    table.classList.remove('d-none');
+    emptyState.classList.add('d-none');
+    
+    tbody.innerHTML = portfolioData.map(asset => {
+        const profitClass = Utils.getProfitClass(asset.profit);
+        return `
+            <tr>
+                <td><strong>${asset.code}</strong></td>
+                <td>${asset.name}</td>
+                <td>
+                    <span class="badge asset-type-${asset.asset_type}">
+                        ${Utils.getAssetTypeName(asset.asset_type)}
+                    </span>
+                </td>
+                <td class="text-end">${asset.quantity}</td>
+                <td class="text-end">¥${Utils.formatMoney(asset.avg_cost, 3)}</td>
+                <td class="text-end">
+                    <div class="d-flex align-items-center justify-content-end gap-1">
+                        <span class="price-display" id="price-${asset.code}">
+                            ¥${Utils.formatMoney(asset.current_price, 3)}
+                        </span>
+                        <button class="btn btn-sm btn-outline-secondary btn-edit-price" 
+                                onclick="editPrice('${asset.code}', ${asset.current_price})"
+                                title="修改价格">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                    </div>
+                </td>
+                <td class="text-end">¥${Utils.formatMoney(asset.market_value)}</td>
+                <td class="text-end ${profitClass}">
+                    ¥${Utils.formatMoney(asset.profit)}
+                </td>
+                <td class="text-end ${profitClass}">
+                    ${Utils.formatPercent(asset.profit_rate)}
+                </td>
+                <td class="text-center">
+                    <button class="btn btn-sm btn-outline-danger" onclick="openSellModal('${asset.code}')">
+                        卖出
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+    
+    // 初始化 DataTables
+    if (dataTable) {
+        dataTable.destroy();
+    }
+    
+    dataTable = $('#portfolioTable').DataTable({
+        language: {
+            url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/zh.json'
+        },
+        order: [[6, 'desc']], // 按市值排序
+        pageLength: 20,
+        columnDefs: [
+            { orderable: false, targets: 9 }
+        ]
+    });
+}
+
+// 更新汇总数据
+function updateSummary() {
+    let totalValue = 0;
+    let totalCost = 0;
+    let totalProfit = 0;
+    
+    portfolioData.forEach(asset => {
+        totalValue += asset.market_value || 0;
+        totalCost += asset.total_cost || 0;
+        totalProfit += asset.profit || 0;
+    });
+    
+    document.getElementById('totalValue').textContent = '¥' + Utils.formatMoney(totalValue);
+    document.getElementById('totalCost').textContent = '¥' + Utils.formatMoney(totalCost);
+    
+    const profitEl = document.getElementById('totalProfit');
+    profitEl.textContent = '¥' + Utils.formatMoney(totalProfit);
+    profitEl.className = 'h4 mb-0 ' + Utils.getProfitClass(totalProfit);
+    
+    document.getElementById('assetCount').textContent = portfolioData.length;
+}
+
+// 刷新价格
+async function refreshPrices() {
+    const btn = document.getElementById('refreshBtn');
+    btn.classList.add('loading');
+    btn.disabled = true;
+    
+    try {
+        portfolioData = await API.refreshPortfolio();
+        renderPortfolio();
+        updateSummary();
+        Toast.success('价格已刷新');
+    } catch (error) {
+        Toast.error('刷新失败: ' + error.message);
+    } finally {
+        btn.classList.remove('loading');
+        btn.disabled = false;
+    }
+}
+
+// 打开卖出模态框
+function openSellModal(code) {
+    const asset = portfolioData.find(a => a.code === code);
+    if (!asset) {
+        Toast.error('未找到资产');
+        return;
+    }
+    
+    document.getElementById('sellCode').value = asset.code;
+    document.getElementById('sellAssetName').value = `${asset.name} (${asset.code})`;
+    document.getElementById('sellAvailable').value = asset.quantity;
+    document.getElementById('sellQuantity').value = '';
+    document.getElementById('sellQuantity').max = asset.quantity;
+    document.getElementById('sellPrice').value = asset.current_price || '';
+    document.getElementById('sellFee').value = '0';
+    document.getElementById('sellNote').value = '';
+    
+    const modal = new bootstrap.Modal(document.getElementById('sellModal'));
+    modal.show();
+}
+
+// 编辑价格
+function editPrice(code, currentPrice) {
+    const priceDisplay = document.getElementById(`price-${code}`);
+    const editButton = priceDisplay.nextElementSibling;
+    
+    // 创建输入框
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.className = 'form-control form-control-sm price-input';
+    input.value = currentPrice;
+    input.min = '0';
+    input.step = '0.001';
+    input.style.width = '80px';
+    input.style.display = 'inline-block';
+    
+    // 保存按钮
+    const saveButton = document.createElement('button');
+    saveButton.className = 'btn btn-sm btn-success btn-save-price';
+    saveButton.innerHTML = '<i class="bi bi-check"></i>';
+    saveButton.style.marginLeft = '4px';
+    
+    // 取消按钮
+    const cancelButton = document.createElement('button');
+    cancelButton.className = 'btn btn-sm btn-secondary btn-cancel-price';
+    cancelButton.innerHTML = '<i class="bi bi-x"></i>';
+    cancelButton.style.marginLeft = '2px';
+    
+    // 替换显示内容
+    priceDisplay.style.display = 'none';
+    editButton.style.display = 'none';
+    
+    priceDisplay.parentElement.appendChild(input);
+    priceDisplay.parentElement.appendChild(saveButton);
+    priceDisplay.parentElement.appendChild(cancelButton);
+    
+    input.focus();
+    input.select();
+    
+    // 保存事件
+    saveButton.onclick = async () => {
+        const newPrice = parseFloat(input.value);
+        if (isNaN(newPrice) || newPrice < 0) {
+            Toast.warning('请输入有效的价格');
+            return;
+        }
+        
+        Loading.show();
+        try {
+            const result = await API.updateAssetPrice(code, newPrice);
+            if (result.success) {
+                portfolioData = result.data;
+                renderPortfolio();
+                updateSummary();
+                Toast.success('价格已更新');
+            } else {
+                Toast.error('更新失败: ' + result.error);
+            }
+        } catch (error) {
+            Toast.error('更新失败: ' + error.message);
+        } finally {
+            Loading.hide();
+        }
+    };
+    
+    // 取消事件
+    cancelButton.onclick = () => {
+        priceDisplay.style.display = 'inline';
+        editButton.style.display = 'inline-block';
+        input.remove();
+        saveButton.remove();
+        cancelButton.remove();
+    };
+    
+    // 回车保存
+    input.onkeydown = (e) => {
+        if (e.key === 'Enter') {
+            saveButton.click();
+        } else if (e.key === 'Escape') {
+            cancelButton.click();
+        }
+    };
+}
+
+// 确认卖出
+async function confirmSell() {
+    const code = document.getElementById('sellCode').value;
+    const quantity = parseFloat(document.getElementById('sellQuantity').value);
+    const price = parseFloat(document.getElementById('sellPrice').value);
+    const fee = parseFloat(document.getElementById('sellFee').value) || 0;
+    const note = document.getElementById('sellNote').value;
+    
+    if (!quantity || quantity <= 0) {
+        Toast.warning('请输入有效的卖出数量');
+        return;
+    }
+    
+    if (!price || price <= 0) {
+        Toast.warning('请输入有效的卖出价格');
+        return;
+    }
+    
+    const asset = portfolioData.find(a => a.code === code);
+    if (quantity > asset.quantity) {
+        Toast.warning('卖出数量不能超过持仓数量');
+        return;
+    }
+    
+    Loading.show();
+    
+    try {
+        const result = await API.sell({
+            code,
+            quantity,
+            price,
+            fee,
+            note
+        });
+        
+        Toast.success(result.message);
+        
+        // 关闭模态框
+        bootstrap.Modal.getInstance(document.getElementById('sellModal')).hide();
+        
+        // 刷新数据
+        await loadPortfolio();
+        
+    } catch (error) {
+        Toast.error('卖出失败: ' + error.message);
+    } finally {
+        Loading.hide();
+    }
+}
+</script>
+{% endblock %}

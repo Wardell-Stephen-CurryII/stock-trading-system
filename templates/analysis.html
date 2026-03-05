@@ -1,0 +1,449 @@
+{% extends "base.html" %}
+
+{% block title %}收益分析 - 小嗨的金库系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h4 class="mb-0"><i class="bi bi-bar-chart-line me-2"></i>收益分析</h4>
+            <div class="btn-group" role="group">
+                <button type="button" class="btn btn-outline-primary active" data-period="daily" onclick="changePeriod('daily')">日</button>
+                <button type="button" class="btn btn-outline-primary" data-period="weekly" onclick="changePeriod('weekly')">周</button>
+                <button type="button" class="btn btn-outline-primary" data-period="monthly" onclick="changePeriod('monthly')">月</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 收益汇总卡片 -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-label">总收益</div>
+            <div class="stat-value" id="totalProfit">--</div>
+            <div class="stat-change text-muted">已实现+浮动</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-label">已实现收益</div>
+            <div class="stat-value" id="realizedProfit">--</div>
+            <div class="stat-change text-muted">卖出交易盈亏</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-label">浮动盈亏</div>
+            <div class="stat-value" id="unrealizedProfit">--</div>
+            <div class="stat-change text-muted">持仓市值-成本</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-label">交易统计</div>
+            <div class="stat-value" id="tradeStats">--</div>
+            <div class="stat-change text-muted">买入/卖出次数</div>
+        </div>
+    </div>
+</div>
+
+<!-- 收益曲线图 -->
+<div class="row g-4 mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-graph-up me-2"></i>累计收益曲线
+            </div>
+            <div class="card-body">
+                <div class="chart-container" style="height: 350px;">
+                    <canvas id="profitChart"></canvas>
+                </div>
+                <div id="noProfitData" class="empty-state d-none">
+                    <i class="bi bi-bar-chart"></i>
+                    <h5>暂无收益数据</h5>
+                    <p>开始交易后，这里将显示您的收益走势</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 买卖统计和资产排行 -->
+<div class="row g-4 mb-4">
+    <!-- 买卖金额对比 -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-pie-chart me-2"></i>买卖金额统计
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="tradeChart"></canvas>
+                </div>
+                <div class="row mt-3 text-center">
+                    <div class="col-6">
+                        <div class="text-muted small">累计买入</div>
+                        <div class="h5 text-success" id="totalBuyAmount">--</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-muted small">累计卖出</div>
+                        <div class="h5 text-danger" id="totalSellAmount">--</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 资产收益排行 -->
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-trophy me-2"></i>资产收益排行 (已实现)
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>排名</th>
+                                <th>代码</th>
+                                <th class="text-end">已实现盈亏</th>
+                            </tr>
+                        </thead>
+                        <tbody id="profitRankBody">
+                            <tr>
+                                <td colspan="3" class="text-center text-muted py-3">
+                                    加载中...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="noRankData" class="text-center text-muted py-3 d-none">
+                    暂无卖出记录
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 收益明细表 -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-table me-2"></i>收益明细
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover" id="profitTable">
+                <thead>
+                    <tr>
+                        <th>日期</th>
+                        <th class="text-end">当期收益</th>
+                        <th class="text-end">累计收益</th>
+                    </tr>
+                </thead>
+                <tbody id="profitTableBody">
+                    <tr>
+                        <td colspan="3" class="text-center text-muted py-4">
+                            加载中...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let analysisData = null;
+let profitChart = null;
+let tradeChart = null;
+let currentPeriod = 'daily';
+
+// 页面加载
+document.addEventListener('DOMContentLoaded', () => {
+    loadAnalysis();
+});
+
+// 加载分析数据
+async function loadAnalysis(period = 'daily') {
+    try {
+        analysisData = await API.getProfitAnalysis(period);
+        renderAnalysis();
+    } catch (error) {
+        console.error('加载分析数据失败:', error);
+        Toast.error('加载分析数据失败: ' + error.message);
+    }
+}
+
+// 渲染分析数据
+function renderAnalysis() {
+    if (!analysisData) return;
+    
+    // 更新汇总卡片
+    updateSummaryCards();
+    
+    // 更新收益曲线图
+    updateProfitChart();
+    
+    // 更新买卖统计图
+    updateTradeChart();
+    
+    // 更新资产排行
+    updateProfitRank();
+    
+    // 更新收益明细表
+    updateProfitTable();
+}
+
+// 更新汇总卡片
+function updateSummaryCards() {
+    // 总收益
+    const totalProfitEl = document.getElementById('totalProfit');
+    totalProfitEl.textContent = '¥' + Utils.formatMoney(analysisData.total_profit);
+    totalProfitEl.className = 'stat-value ' + Utils.getProfitClass(analysisData.total_profit);
+    
+    // 已实现收益
+    const realizedEl = document.getElementById('realizedProfit');
+    realizedEl.textContent = '¥' + Utils.formatMoney(analysisData.total_realized_profit);
+    realizedEl.className = 'stat-value ' + Utils.getProfitClass(analysisData.total_realized_profit);
+    
+    // 浮动盈亏
+    const unrealizedEl = document.getElementById('unrealizedProfit');
+    unrealizedEl.textContent = '¥' + Utils.formatMoney(analysisData.total_unrealized_profit);
+    unrealizedEl.className = 'stat-value ' + Utils.getProfitClass(analysisData.total_unrealized_profit);
+    
+    // 交易统计
+    const stats = analysisData.transaction_count;
+    document.getElementById('tradeStats').textContent = `${stats.buy} / ${stats.sell}`;
+    
+    // 买卖金额
+    document.getElementById('totalBuyAmount').textContent = '¥' + Utils.formatMoney(analysisData.total_buy_amount);
+    document.getElementById('totalSellAmount').textContent = '¥' + Utils.formatMoney(analysisData.total_sell_amount);
+}
+
+// 更新收益曲线图
+function updateProfitChart() {
+    const canvas = document.getElementById('profitChart');
+    const noDataTip = document.getElementById('noProfitData');
+    const history = analysisData.profit_history;
+    
+    if (!history || history.length === 0) {
+        canvas.style.display = 'none';
+        noDataTip.classList.remove('d-none');
+        return;
+    }
+    
+    canvas.style.display = 'block';
+    noDataTip.classList.add('d-none');
+    
+    const labels = history.map(h => h.date);
+    const dailyData = history.map(h => h.daily_profit || h.profit);
+    const cumulativeData = history.map(h => h.cumulative_profit);
+    
+    if (profitChart) {
+        profitChart.destroy();
+    }
+    
+    profitChart = new Chart(canvas, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: '累计收益',
+                    data: cumulativeData,
+                    borderColor: '#0d6efd',
+                    backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                    fill: true,
+                    tension: 0.3,
+                    yAxisID: 'y'
+                },
+                {
+                    label: '当期收益',
+                    data: dailyData,
+                    borderColor: '#6c757d',
+                    backgroundColor: 'transparent',
+                    borderDash: [5, 5],
+                    tension: 0.3,
+                    yAxisID: 'y1'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                intersect: false,
+                mode: 'index'
+            },
+            plugins: {
+                legend: {
+                    position: 'top'
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.dataset.label + ': ¥' + Utils.formatMoney(context.raw);
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    type: 'linear',
+                    position: 'left',
+                    title: {
+                        display: true,
+                        text: '累计收益'
+                    },
+                    ticks: {
+                        callback: function(value) {
+                            return '¥' + Utils.formatMoney(value, 0);
+                        }
+                    }
+                },
+                y1: {
+                    type: 'linear',
+                    position: 'right',
+                    title: {
+                        display: true,
+                        text: '当期收益'
+                    },
+                    grid: {
+                        drawOnChartArea: false
+                    },
+                    ticks: {
+                        callback: function(value) {
+                            return '¥' + Utils.formatMoney(value, 0);
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+// 更新买卖统计图
+function updateTradeChart() {
+    const canvas = document.getElementById('tradeChart');
+    
+    if (tradeChart) {
+        tradeChart.destroy();
+    }
+    
+    tradeChart = new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+            labels: ['买入', '卖出'],
+            datasets: [{
+                data: [analysisData.total_buy_amount, analysisData.total_sell_amount],
+                backgroundColor: ['#28a745', '#dc3545'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.label + ': ¥' + Utils.formatMoney(context.raw);
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+// 更新资产收益排行
+function updateProfitRank() {
+    const tbody = document.getElementById('profitRankBody');
+    const noData = document.getElementById('noRankData');
+    const rank = analysisData.asset_profit_rank;
+    
+    if (!rank || rank.length === 0) {
+        tbody.innerHTML = '';
+        noData.classList.remove('d-none');
+        return;
+    }
+    
+    noData.classList.add('d-none');
+    
+    tbody.innerHTML = rank.map((item, index) => {
+        const profitClass = Utils.getProfitClass(item.profit);
+        const rankBadge = index < 3 ? 
+            `<span class="badge bg-${index === 0 ? 'warning' : index === 1 ? 'secondary' : 'danger'}">${index + 1}</span>` :
+            `<span class="text-muted">${index + 1}</span>`;
+        
+        return `
+            <tr>
+                <td>${rankBadge}</td>
+                <td><strong>${item.code}</strong></td>
+                <td class="text-end ${profitClass}">
+                    ¥${Utils.formatMoney(item.profit)}
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+// 更新收益明细表
+function updateProfitTable() {
+    const tbody = document.getElementById('profitTableBody');
+    const history = analysisData.profit_history;
+    
+    if (!history || history.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="3" class="text-center text-muted py-4">
+                    暂无数据
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    // 按时间倒序显示
+    const sortedHistory = [...history].reverse();
+    
+    tbody.innerHTML = sortedHistory.slice(0, 20).map(h => {
+        const dailyProfit = h.daily_profit || h.profit;
+        const profitClass = Utils.getProfitClass(dailyProfit);
+        const cumClass = Utils.getProfitClass(h.cumulative_profit);
+        
+        return `
+            <tr>
+                <td>${h.date}</td>
+                <td class="text-end ${profitClass}">
+                    ¥${Utils.formatMoney(dailyProfit)}
+                </td>
+                <td class="text-end ${cumClass}">
+                    ¥${Utils.formatMoney(h.cumulative_profit)}
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+// 切换时间周期
+function changePeriod(period) {
+    currentPeriod = period;
+    
+    // 更新按钮状态
+    document.querySelectorAll('[data-period]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.period === period);
+    });
+    
+    loadAnalysis(period);
+}
+</script>
+{% endblock %}

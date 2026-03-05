@@ -1,0 +1,335 @@
+{% extends "base.html" %}
+
+{% block title %}交易记录 - 小嗨的金库系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h4 class="mb-0"><i class="bi bi-list-ul me-2"></i>交易记录</h4>
+            <div class="d-flex gap-2">
+                <button class="btn btn-outline-secondary" onclick="exportCSV()">
+                    <i class="bi bi-download me-1"></i>导出CSV
+                </button>
+                <a href="/trade" class="btn btn-primary">
+                    <i class="bi bi-plus-circle me-1"></i>新增交易
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 筛选条件 -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form id="filterForm" onsubmit="applyFilter(event)">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label">资产代码</label>
+                    <input type="text" class="form-control" id="filterCode" placeholder="全部">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">开始日期</label>
+                    <input type="date" class="form-control" id="filterStartDate">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">结束日期</label>
+                    <input type="date" class="form-control" id="filterEndDate">
+                </div>
+                <div class="col-md-3">
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-grow-1">
+                            <i class="bi bi-search me-1"></i>查询
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="clearFilter()">
+                            重置
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 统计摘要 -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+        <div class="card">
+            <div class="card-body text-center">
+                <div class="text-muted small">总交易次数</div>
+                <div class="h5 mb-0" id="totalCount">--</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card">
+            <div class="card-body text-center">
+                <div class="text-muted small">买入/卖出</div>
+                <div class="h5 mb-0">
+                    <span class="text-success" id="buyCount">--</span>
+                    /
+                    <span class="text-danger" id="sellCount">--</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card">
+            <div class="card-body text-center">
+                <div class="text-muted small">累计买入</div>
+                <div class="h5 mb-0 text-success" id="totalBuy">--</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card">
+            <div class="card-body text-center">
+                <div class="text-muted small">累计卖出</div>
+                <div class="h5 mb-0 text-danger" id="totalSell">--</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 交易记录列表 -->
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover" id="transactionsTable">
+                <thead>
+                    <tr>
+                        <th>日期</th>
+                        <th>类型</th>
+                        <th>代码</th>
+                        <th>名称</th>
+                        <th>资产类型</th>
+                        <th class="text-end">数量</th>
+                        <th class="text-end">价格</th>
+                        <th class="text-end">金额</th>
+                        <th class="text-end">手续费</th>
+                        <th class="text-end">已实现盈亏</th>
+                        <th>备注</th>
+                    </tr>
+                </thead>
+                <tbody id="transactionsBody">
+                    <tr>
+                        <td colspan="11" class="text-center text-muted py-5">
+                            <div class="spinner-border spinner-border-sm me-2"></div>加载中...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- 空状态 -->
+<div id="emptyState" class="card d-none">
+    <div class="card-body empty-state">
+        <i class="bi bi-inbox"></i>
+        <h5>暂无交易记录</h5>
+        <p>您还没有任何交易记录</p>
+        <a href="/trade" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-2"></i>开始交易
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let transactionsData = [];
+let dataTable = null;
+
+// 页面加载
+document.addEventListener('DOMContentLoaded', () => {
+    // 设置默认日期范围（最近3个月）
+    const endDate = new Date();
+    const startDate = new Date();
+    startDate.setMonth(startDate.getMonth() - 3);
+    
+    document.getElementById('filterEndDate').value = endDate.toISOString().split('T')[0];
+    document.getElementById('filterStartDate').value = startDate.toISOString().split('T')[0];
+    
+    loadTransactions();
+});
+
+// 加载交易记录
+async function loadTransactions(params = {}) {
+    try {
+        transactionsData = await API.getTransactions(params);
+        renderTransactions();
+        updateStats();
+    } catch (error) {
+        console.error('加载交易记录失败:', error);
+        Toast.error('加载交易记录失败: ' + error.message);
+    }
+}
+
+// 渲染交易记录列表
+function renderTransactions() {
+    const tbody = document.getElementById('transactionsBody');
+    const table = document.getElementById('transactionsTable').parentElement.parentElement;
+    const emptyState = document.getElementById('emptyState');
+    
+    if (!transactionsData || transactionsData.length === 0) {
+        table.classList.add('d-none');
+        emptyState.classList.remove('d-none');
+        return;
+    }
+    
+    table.classList.remove('d-none');
+    emptyState.classList.add('d-none');
+    
+    tbody.innerHTML = transactionsData.map(t => {
+        const isBuy = t.action === 'buy';
+        const profitClass = t.realized_profit ? Utils.getProfitClass(t.realized_profit) : '';
+        
+        return `
+            <tr>
+                <td>${t.date}</td>
+                <td>
+                    <span class="badge ${isBuy ? 'badge-buy' : 'badge-sell'}">
+                        ${isBuy ? '买入' : '卖出'}
+                    </span>
+                </td>
+                <td><strong>${t.asset_code}</strong></td>
+                <td>${t.asset_name}</td>
+                <td>
+                    <span class="badge asset-type-${t.asset_type}">
+                        ${Utils.getAssetTypeName(t.asset_type)}
+                    </span>
+                </td>
+                <td class="text-end">${t.quantity}</td>
+                <td class="text-end">¥${Utils.formatMoney(t.price, 3)}</td>
+                <td class="text-end">¥${Utils.formatMoney(t.amount)}</td>
+                <td class="text-end">${t.fee > 0 ? '¥' + Utils.formatMoney(t.fee) : '-'}</td>
+                <td class="text-end ${profitClass}">
+                    ${t.realized_profit !== null ? '¥' + Utils.formatMoney(t.realized_profit) : '-'}
+                </td>
+                <td class="text-muted">${t.note || '-'}</td>
+            </tr>
+        `;
+    }).join('');
+    
+    // 初始化 DataTables
+    if (dataTable) {
+        dataTable.destroy();
+    }
+    
+    dataTable = $('#transactionsTable').DataTable({
+        language: {
+            url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/zh.json'
+        },
+        order: [[0, 'desc']], // 按日期倒序
+        pageLength: 20,
+        columnDefs: [
+            { type: 'date', targets: 0 }
+        ]
+    });
+}
+
+// 更新统计数据
+function updateStats() {
+    let buyCount = 0;
+    let sellCount = 0;
+    let totalBuy = 0;
+    let totalSell = 0;
+    
+    transactionsData.forEach(t => {
+        if (t.action === 'buy') {
+            buyCount++;
+            totalBuy += t.amount;
+        } else {
+            sellCount++;
+            totalSell += t.amount;
+        }
+    });
+    
+    document.getElementById('totalCount').textContent = transactionsData.length;
+    document.getElementById('buyCount').textContent = buyCount;
+    document.getElementById('sellCount').textContent = sellCount;
+    document.getElementById('totalBuy').textContent = '¥' + Utils.formatMoney(totalBuy);
+    document.getElementById('totalSell').textContent = '¥' + Utils.formatMoney(totalSell);
+}
+
+// 应用筛选
+function applyFilter(event) {
+    event.preventDefault();
+    
+    const params = {};
+    
+    const code = document.getElementById('filterCode').value.trim();
+    if (code) params.code = code;
+    
+    const startDate = document.getElementById('filterStartDate').value;
+    if (startDate) params.start_date = startDate;
+    
+    const endDate = document.getElementById('filterEndDate').value;
+    if (endDate) params.end_date = endDate;
+    
+    loadTransactions(params);
+}
+
+// 清除筛选
+function clearFilter() {
+    document.getElementById('filterForm').reset();
+    
+    // 重新设置默认日期范围
+    const endDate = new Date();
+    const startDate = new Date();
+    startDate.setMonth(startDate.getMonth() - 3);
+    
+    document.getElementById('filterEndDate').value = endDate.toISOString().split('T')[0];
+    document.getElementById('filterStartDate').value = startDate.toISOString().split('T')[0];
+    
+    loadTransactions();
+}
+
+// 导出CSV
+function exportCSV() {
+    if (!transactionsData || transactionsData.length === 0) {
+        Toast.warning('没有可导出的数据');
+        return;
+    }
+    
+    // 构建CSV内容
+    const headers = ['日期', '类型', '代码', '名称', '资产类型', '数量', '价格', '金额', '手续费', '已实现盈亏', '备注'];
+    const rows = transactionsData.map(t => [
+        t.date,
+        t.action === 'buy' ? '买入' : '卖出',
+        t.asset_code,
+        t.asset_name,
+        Utils.getAssetTypeName(t.asset_type),
+        t.quantity,
+        t.price,
+        t.amount,
+        t.fee,
+        t.realized_profit || '',
+        t.note || ''
+    ]);
+    
+    // 添加BOM以支持Excel正确显示中文
+    let csv = '\uFEFF';
+    csv += headers.join(',') + '\n';
+    csv += rows.map(row => row.map(cell => {
+        // 处理包含逗号的字段
+        if (typeof cell === 'string' && (cell.includes(',') || cell.includes('"'))) {
+            return '"' + cell.replace(/"/g, '""') + '"';
+        }
+        return cell;
+    }).join(',')).join('\n');
+    
+    // 创建下载链接
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `交易记录_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    
+    Toast.success('导出成功');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,378 @@
+{% extends "base.html" %}
+
+{% block title %}仪表盘 - 小嗨的金库系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h4 class="mb-0"><i class="bi bi-speedometer2 me-2"></i>投资概览</h4>
+            <button class="btn btn-primary btn-refresh" id="refreshBtn" onclick="refreshData()">
+                <i class="bi bi-arrow-clockwise me-1"></i>刷新数据
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- 统计卡片 -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-label">总资产</div>
+            <div class="stat-value" id="totalAssets">--</div>
+            <div class="stat-change text-muted">
+                持仓 <span id="assetCount">0</span> 只
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-label">总收益</div>
+            <div class="stat-value" id="totalProfit">--</div>
+            <div class="stat-change" id="totalProfitRate">--</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-label">今日盈亏</div>
+            <div class="stat-value" id="todayProfit">--</div>
+            <div class="stat-change" id="todayProfitRate">--</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-label">总成本</div>
+            <div class="stat-value text-muted" id="totalCost">--</div>
+            <div class="stat-change text-muted">投入本金</div>
+        </div>
+    </div>
+</div>
+
+<!-- 图表和持仓 -->
+<div class="row g-4 mb-4">
+    <!-- 资产配置饼图 -->
+    <div class="col-md-5">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-pie-chart me-2"></i>资产配置
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="assetChart"></canvas>
+                </div>
+                <div id="noAssetTip" class="empty-state d-none">
+                    <i class="bi bi-inbox"></i>
+                    <h5>暂无持仓</h5>
+                    <p>开始您的第一笔投资吧</p>
+                    <a href="/trade" class="btn btn-primary">去交易</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 持仓列表 -->
+    <div class="col-md-7">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-briefcase me-2"></i>持仓概览</span>
+                <a href="/portfolio" class="btn btn-sm btn-outline-primary">查看全部</a>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover" id="holdingsTable">
+                        <thead>
+                            <tr>
+                                <th>名称</th>
+                                <th class="text-end">市值</th>
+                                <th class="text-end">盈亏</th>
+                                <th class="text-end">盈亏率</th>
+                            </tr>
+                        </thead>
+                        <tbody id="holdingsBody">
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-4">
+                                    <div class="spinner-border spinner-border-sm me-2"></div>加载中...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 快捷操作和最近交易 -->
+<div class="row g-4">
+    <!-- 快捷操作 -->
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-lightning me-2"></i>快捷操作
+            </div>
+            <div class="card-body quick-actions">
+                <a href="/trade" class="btn btn-buy btn-lg w-100 mb-3">
+                    <i class="bi bi-plus-circle me-2"></i>买入
+                </a>
+                <a href="/trade" class="btn btn-sell btn-lg w-100 mb-3">
+                    <i class="bi bi-dash-circle me-2"></i>卖出
+                </a>
+                <a href="/analysis" class="btn btn-outline-primary btn-lg w-100">
+                    <i class="bi bi-graph-up me-2"></i>收益分析
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 最近交易 -->
+    <div class="col-md-8">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-clock-history me-2"></i>最近交易</span>
+                <a href="/transactions" class="btn btn-sm btn-outline-primary">查看全部</a>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>日期</th>
+                                <th>类型</th>
+                                <th>名称</th>
+                                <th class="text-end">数量</th>
+                                <th class="text-end">价格</th>
+                                <th class="text-end">金额</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentTransBody">
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-4">
+                                    <div class="spinner-border spinner-border-sm me-2"></div>加载中...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let assetChart = null;
+
+// 页面加载
+document.addEventListener('DOMContentLoaded', () => {
+    loadDashboardData();
+});
+
+// 加载仪表盘数据
+async function loadDashboardData() {
+    try {
+        // 并行加载数据
+        const [summary, transactions] = await Promise.all([
+            API.getPortfolioSummary(),
+            API.getTransactions()
+        ]);
+
+        // 更新统计卡片
+        updateStats(summary);
+        
+        // 更新持仓列表
+        updateHoldings(summary.top_holdings);
+        
+        // 更新资产配置图表
+        updateAssetChart(summary.type_distribution);
+        
+        // 更新最近交易
+        updateRecentTransactions(transactions.slice(0, 5));
+        
+    } catch (error) {
+        console.error('加载数据失败:', error);
+        Toast.error('加载数据失败: ' + error.message);
+    }
+}
+
+// 更新统计数据
+function updateStats(summary) {
+    // 总资产
+    document.getElementById('totalAssets').textContent = '¥' + Utils.formatMoney(summary.total_market_value);
+    document.getElementById('assetCount').textContent = summary.asset_count;
+    
+    // 总成本
+    document.getElementById('totalCost').textContent = '¥' + Utils.formatMoney(summary.total_cost);
+    
+    // 总收益
+    const profitEl = document.getElementById('totalProfit');
+    profitEl.textContent = '¥' + Utils.formatMoney(summary.total_profit);
+    profitEl.className = 'stat-value ' + Utils.getProfitClass(summary.total_profit);
+    
+    const profitRateEl = document.getElementById('totalProfitRate');
+    profitRateEl.textContent = Utils.formatPercent(summary.total_profit_rate);
+    profitRateEl.className = 'stat-change ' + Utils.getProfitClass(summary.total_profit_rate);
+    
+    // 今日盈亏
+    const todayProfitEl = document.getElementById('todayProfit');
+    todayProfitEl.textContent = '¥' + Utils.formatMoney(summary.today_profit);
+    todayProfitEl.className = 'stat-value ' + Utils.getProfitClass(summary.today_profit);
+    
+    const todayRateEl = document.getElementById('todayProfitRate');
+    todayRateEl.textContent = Utils.formatPercent(summary.today_profit_rate);
+    todayRateEl.className = 'stat-change ' + Utils.getProfitClass(summary.today_profit_rate);
+}
+
+// 更新持仓列表
+function updateHoldings(holdings) {
+    const tbody = document.getElementById('holdingsBody');
+    
+    if (!holdings || holdings.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="4" class="text-center text-muted py-4">
+                    暂无持仓数据
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    tbody.innerHTML = holdings.map(h => `
+        <tr>
+            <td>
+                <strong>${h.name}</strong>
+                <small class="text-muted d-block">${h.code}</small>
+            </td>
+            <td class="text-end">¥${Utils.formatMoney(h.market_value)}</td>
+            <td class="text-end ${Utils.getProfitClass(h.profit)}">
+                ¥${Utils.formatMoney(h.profit)}
+            </td>
+            <td class="text-end ${Utils.getProfitClass(h.profit_rate)}">
+                ${Utils.formatPercent(h.profit_rate)}
+            </td>
+        </tr>
+    `).join('');
+}
+
+// 更新资产配置图表
+function updateAssetChart(distribution) {
+    const canvas = document.getElementById('assetChart');
+    const noTip = document.getElementById('noAssetTip');
+    
+    // 检查是否有数据
+    if (!distribution || Object.keys(distribution).length === 0) {
+        canvas.style.display = 'none';
+        noTip.classList.remove('d-none');
+        return;
+    }
+    
+    canvas.style.display = 'block';
+    noTip.classList.add('d-none');
+    
+    const labels = [];
+    const data = [];
+    const colors = {
+        'stock': '#0d6efd',
+        'etf': '#6f42c1',
+        'lof': '#d63384',
+        'fund': '#fd7e14'
+    };
+    const backgroundColors = [];
+    
+    for (const [type, info] of Object.entries(distribution)) {
+        labels.push(Utils.getAssetTypeName(type));
+        data.push(info.value);
+        backgroundColors.push(colors[type] || '#6c757d');
+    }
+    
+    if (assetChart) {
+        assetChart.destroy();
+    }
+    
+    assetChart = new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+            labels: labels,
+            datasets: [{
+                data: data,
+                backgroundColor: backgroundColors,
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 20,
+                        usePointStyle: true
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const value = context.raw;
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const percentage = ((value / total) * 100).toFixed(1);
+                            return `${context.label}: ¥${Utils.formatMoney(value)} (${percentage}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+// 更新最近交易
+function updateRecentTransactions(transactions) {
+    const tbody = document.getElementById('recentTransBody');
+    
+    if (!transactions || transactions.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="6" class="text-center text-muted py-4">
+                    暂无交易记录
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    tbody.innerHTML = transactions.map(t => `
+        <tr>
+            <td>${t.date}</td>
+            <td>
+                <span class="badge ${t.action === 'buy' ? 'badge-buy' : 'badge-sell'}">
+                    ${t.action === 'buy' ? '买入' : '卖出'}
+                </span>
+            </td>
+            <td>${t.asset_name}</td>
+            <td class="text-end">${t.quantity}</td>
+            <td class="text-end">¥${Utils.formatMoney(t.price)}</td>
+            <td class="text-end">¥${Utils.formatMoney(t.amount)}</td>
+        </tr>
+    `).join('');
+}
+
+// 刷新数据
+async function refreshData() {
+    const btn = document.getElementById('refreshBtn');
+    btn.classList.add('loading');
+    btn.disabled = true;
+    
+    try {
+        await API.refreshPortfolio();
+        await loadDashboardData();
+        Toast.success('数据已刷新');
+    } catch (error) {
+        Toast.error('刷新失败: ' + error.message);
+    } finally {
+        btn.classList.remove('loading');
+        btn.disabled = false;
+    }
+}
+</script>
+{% endblock %}

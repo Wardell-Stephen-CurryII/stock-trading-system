@@ -1,0 +1,362 @@
+/* 全局样式 */
+:root {
+    --profit-color: #28a745;
+    --loss-color: #dc3545;
+    --neutral-color: #6c757d;
+}
+
+[data-bs-theme="dark"] {
+    --profit-color: #20c997;
+    --loss-color: #f06292;
+}
+
+body {
+    min-height: 100vh;
+    background-color: #f8f9fa;
+}
+
+[data-bs-theme="dark"] body {
+    background-color: #1a1d20;
+}
+
+/* 导航栏 */
+.navbar-brand {
+    font-weight: 600;
+    font-size: 1.25rem;
+}
+
+.nav-link {
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.nav-link:hover {
+    transform: translateY(-1px);
+}
+
+/* 卡片样式 */
+.card {
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+}
+
+.card-header {
+    background: transparent;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    font-weight: 600;
+}
+
+[data-bs-theme="dark"] .card {
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+}
+
+/* 统计卡片 */
+.stat-card {
+    padding: 1.5rem;
+    text-align: center;
+}
+
+.stat-card .stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+
+.stat-card .stat-label {
+    color: #6c757d;
+    font-size: 0.875rem;
+}
+
+.stat-card .stat-change {
+    font-size: 0.875rem;
+    margin-top: 0.5rem;
+}
+
+/* 盈亏颜色 */
+.profit-positive {
+    color: var(--profit-color) !important;
+}
+
+.profit-negative {
+    color: var(--loss-color) !important;
+}
+
+.profit-neutral {
+    color: var(--neutral-color) !important;
+}
+
+/* 背景色 */
+.bg-profit {
+    background-color: rgba(40, 167, 69, 0.1) !important;
+}
+
+.bg-loss {
+    background-color: rgba(220, 53, 69, 0.1) !important;
+}
+
+/* 表格样式 */
+.table {
+    margin-bottom: 0;
+}
+
+.table th {
+    font-weight: 600;
+    background-color: #f8f9fa;
+    border-bottom: 2px solid #dee2e6;
+}
+
+[data-bs-theme="dark"] .table th {
+    background-color: #2b3035;
+}
+
+.table td {
+    vertical-align: middle;
+}
+
+/* DataTables 自定义样式 */
+.dataTables_wrapper .dataTables_filter input {
+    border-radius: 8px;
+    padding: 0.5rem 1rem;
+}
+
+.dataTables_wrapper .dataTables_length select {
+    border-radius: 8px;
+}
+
+/* 按钮样式 */
+.btn {
+    border-radius: 8px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.btn:hover {
+    transform: translateY(-1px);
+}
+
+.btn-buy {
+    background-color: var(--profit-color);
+    border-color: var(--profit-color);
+    color: white;
+}
+
+.btn-buy:hover {
+    background-color: #218838;
+    border-color: #1e7e34;
+    color: white;
+}
+
+.btn-sell {
+    background-color: var(--loss-color);
+    border-color: var(--loss-color);
+    color: white;
+}
+
+.btn-sell:hover {
+    background-color: #c82333;
+    border-color: #bd2130;
+    color: white;
+}
+
+/* 表单样式 */
+.form-control, .form-select {
+    border-radius: 8px;
+    padding: 0.625rem 1rem;
+}
+
+.form-control:focus, .form-select:focus {
+    box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.15);
+}
+
+.form-label {
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+}
+
+/* 搜索结果下拉 */
+.search-results {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: white;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    max-height: 300px;
+    overflow-y: auto;
+    z-index: 1000;
+    display: none;
+}
+
+[data-bs-theme="dark"] .search-results {
+    background: #2b3035;
+    border-color: #495057;
+}
+
+.search-results.show {
+    display: block;
+}
+
+.search-result-item {
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+    border-bottom: 1px solid #f0f0f0;
+    transition: background 0.15s ease;
+}
+
+[data-bs-theme="dark"] .search-result-item {
+    border-bottom-color: #3d4449;
+}
+
+.search-result-item:hover {
+    background-color: #f8f9fa;
+}
+
+[data-bs-theme="dark"] .search-result-item:hover {
+    background-color: #3d4449;
+}
+
+.search-result-item:last-child {
+    border-bottom: none;
+}
+
+.search-result-item .code {
+    font-weight: 600;
+    color: #0d6efd;
+}
+
+.search-result-item .name {
+    margin-left: 0.5rem;
+}
+
+.search-result-item .type {
+    float: right;
+    font-size: 0.75rem;
+    color: #6c757d;
+    background: #e9ecef;
+    padding: 0.125rem 0.5rem;
+    border-radius: 4px;
+}
+
+[data-bs-theme="dark"] .search-result-item .type {
+    background: #495057;
+}
+
+/* 加载遮罩 */
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+}
+
+[data-bs-theme="dark"] .loading-overlay {
+    background: rgba(0, 0, 0, 0.7);
+}
+
+/* 图表容器 */
+.chart-container {
+    position: relative;
+    height: 300px;
+}
+
+/* 交易类型标签 */
+.badge-buy {
+    background-color: var(--profit-color);
+}
+
+.badge-sell {
+    background-color: var(--loss-color);
+}
+
+/* 持仓占比进度条 */
+.position-bar {
+    height: 8px;
+    border-radius: 4px;
+    background-color: #e9ecef;
+    overflow: hidden;
+}
+
+.position-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #0d6efd, #6610f2);
+}
+
+/* 快捷操作按钮组 */
+.quick-actions .btn {
+    margin-right: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+/* 空状态 */
+.empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: #6c757d;
+}
+
+.empty-state i {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+
+.empty-state h5 {
+    margin-bottom: 0.5rem;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+    .stat-card .stat-value {
+        font-size: 1.5rem;
+    }
+    
+    .card {
+        margin-bottom: 1rem;
+    }
+    
+    .table-responsive {
+        font-size: 0.875rem;
+    }
+}
+
+/* 动画效果 */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.fade-in {
+    animation: fadeIn 0.3s ease;
+}
+
+/* 刷新按钮旋转 */
+.btn-refresh.loading i {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* 资产类型标签颜色 */
+.asset-type-stock { background-color: #0d6efd; }
+.asset-type-etf { background-color: #6f42c1; }
+.asset-type-lof { background-color: #d63384; }
+.asset-type-fund { background-color: #fd7e14; }

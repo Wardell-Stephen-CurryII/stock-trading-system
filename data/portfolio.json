@@ -1,0 +1,54 @@
+{
+  "assets": [
+    {
+      "id": "1",
+      "code": "600519",
+      "name": "贵州茅台",
+      "asset_type": "stock",
+      "quantity": 100,
+      "avg_cost": 1500.0,
+      "total_cost": 150000.0,
+      "created_at": "2024-01-15"
+    },
+    {
+      "id": "2",
+      "code": "000858",
+      "name": "五粮液",
+      "asset_type": "stock",
+      "quantity": 200,
+      "avg_cost": 120.5,
+      "total_cost": 24100.0,
+      "created_at": "2024-02-20"
+    },
+    {
+      "id": "3",
+      "code": "510300",
+      "name": "沪深300ETF",
+      "asset_type": "etf",
+      "quantity": 500,
+      "avg_cost": 3.8,
+      "total_cost": 1900.0,
+      "created_at": "2024-03-10"
+    },
+    {
+      "id": "4",
+      "code": "000001",
+      "name": "华夏成长混合",
+      "asset_type": "fund",
+      "quantity": 1000,
+      "avg_cost": 1.25,
+      "total_cost": 1250.0,
+      "created_at": "2024-04-05"
+    },
+    {
+      "id": "cbd7eb40-2fbb-43ba-adbc-469a07b3c147",
+      "code": "159941",
+      "name": "纳指ETF",
+      "asset_type": "etf",
+      "quantity": 20600.0,
+      "avg_cost": 1.328,
+      "total_cost": 27356.800000000003,
+      "created_at": "2026-03-05"
+    }
+  ]
+}

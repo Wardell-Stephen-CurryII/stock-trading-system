@@ -1,0 +1,519 @@
+{% extends "base.html" %}
+
+{% block title %}交易 - 小嗨的金库系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h4 class="mb-0"><i class="bi bi-arrow-left-right me-2"></i>交易</h4>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- 买入表单 -->
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header bg-success bg-opacity-10">
+                <h5 class="mb-0 text-success">
+                    <i class="bi bi-plus-circle me-2"></i>买入
+                </h5>
+            </div>
+            <div class="card-body">
+                <form id="buyForm" onsubmit="handleBuy(event)">
+                    <div class="mb-3">
+                        <label class="form-label">资产类型</label>
+                        <select class="form-select" id="buyAssetType" onchange="clearSearch('buy')">
+                            <option value="stock">股票</option>
+                            <option value="etf">场内基金(ETF)</option>
+                            <option value="lof">场内基金(LOF)</option>
+                            <option value="fund">场外基金</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3 position-relative">
+                        <label class="form-label">资产代码</label>
+                        <input type="text" class="form-control" id="buyCode" 
+                               placeholder="输入代码或名称搜索" required autocomplete="off">
+                        <div class="search-results" id="buySearchResults"></div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">资产名称</label>
+                        <input type="text" class="form-control" id="buyName" 
+                               placeholder="选择资产后自动填充" readonly>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <label class="form-label">买入数量</label>
+                            <input type="number" class="form-control" id="buyQuantity" 
+                                   required min="1" step="1" placeholder="股/份">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">买入价格</label>
+                            <input type="number" class="form-control" id="buyPrice" 
+                                   required min="0" step="0.001" placeholder="元">
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <label class="form-label">交易日期</label>
+                            <input type="date" class="form-control" id="buyDate">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">手续费</label>
+                            <input type="number" class="form-control" id="buyFee" 
+                                   value="0" min="0" step="0.01" placeholder="元">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">备注</label>
+                        <input type="text" class="form-control" id="buyNote" placeholder="可选">
+                    </div>
+                    
+                    <div class="alert alert-success bg-success bg-opacity-10" id="buyPreview" style="display:none">
+                        <div class="d-flex justify-content-between">
+                            <span>交易金额：</span>
+                            <strong id="buyAmount">¥0.00</strong>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-buy btn-lg w-100">
+                        <i class="bi bi-check-lg me-2"></i>确认买入
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 卖出表单 -->
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header bg-danger bg-opacity-10">
+                <h5 class="mb-0 text-danger">
+                    <i class="bi bi-dash-circle me-2"></i>卖出
+                </h5>
+            </div>
+            <div class="card-body">
+                <form id="sellForm" onsubmit="handleSell(event)">
+                    <div class="mb-3">
+                        <label class="form-label">选择持仓</label>
+                        <select class="form-select" id="sellAsset" onchange="onSelectSellAsset()">
+                            <option value="">-- 请选择要卖出的持仓 --</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">资产名称</label>
+                        <input type="text" class="form-control" id="sellName" readonly>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">可卖数量</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="sellAvailable" readonly>
+                            <button class="btn btn-outline-secondary" type="button" onclick="sellAll()">
+                                全部
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <label class="form-label">卖出数量</label>
+                            <input type="number" class="form-control" id="sellQuantity" 
+                                   required min="1" step="1" placeholder="股/份">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">卖出价格</label>
+                            <input type="number" class="form-control" id="sellPrice" 
+                                   required min="0" step="0.001" placeholder="元">
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <label class="form-label">交易日期</label>
+                            <input type="date" class="form-control" id="sellDate">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">手续费</label>
+                            <input type="number" class="form-control" id="sellFee" 
+                                   value="0" min="0" step="0.01" placeholder="元">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">备注</label>
+                        <input type="text" class="form-control" id="sellNote" placeholder="可选">
+                    </div>
+                    
+                    <div class="alert alert-danger bg-danger bg-opacity-10" id="sellPreview" style="display:none">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>交易金额：</span>
+                            <strong id="sellAmount">¥0.00</strong>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span>预估盈亏：</span>
+                            <strong id="sellProfit">¥0.00</strong>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-sell btn-lg w-100" id="sellSubmitBtn" disabled>
+                        <i class="bi bi-check-lg me-2"></i>确认卖出
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let portfolioData = [];
+let selectedBuyAsset = null;
+let selectedSellAsset = null;
+
+// 页面加载
+document.addEventListener('DOMContentLoaded', () => {
+    // 设置默认日期
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('buyDate').value = today;
+    document.getElementById('sellDate').value = today;
+    
+    // 初始化搜索
+    initSearch();
+    
+    // 加载持仓列表
+    loadPortfolio();
+    
+    // 绑定输入事件
+    ['buyQuantity', 'buyPrice'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateBuyPreview);
+    });
+    
+    ['sellQuantity', 'sellPrice', 'sellFee'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateSellPreview);
+    });
+});
+
+// 初始化搜索功能
+function initSearch() {
+    const input = document.getElementById('buyCode');
+    const results = document.getElementById('buySearchResults');
+    let debounceTimer = null;
+    
+    input.addEventListener('input', (e) => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+            searchAsset(e.target.value);
+        }, 300);
+    });
+    
+    input.addEventListener('focus', () => {
+        if (results.children.length > 0) {
+            results.classList.add('show');
+        }
+    });
+    
+    document.addEventListener('click', (e) => {
+        if (!input.contains(e.target) && !results.contains(e.target)) {
+            results.classList.remove('show');
+        }
+    });
+}
+
+// 搜索资产
+async function searchAsset(keyword) {
+    const results = document.getElementById('buySearchResults');
+    
+    if (!keyword || keyword.length < 1) {
+        results.classList.remove('show');
+        return;
+    }
+    
+    try {
+        const assetType = document.getElementById('buyAssetType').value;
+        const data = await API.searchAsset(keyword, assetType);
+        
+        if (!data || data.length === 0) {
+            results.innerHTML = '<div class="search-result-item text-muted">未找到结果</div>';
+            results.classList.add('show');
+            return;
+        }
+        
+        results.innerHTML = data.map(item => {
+            // 确保asset_type字段存在，使用默认值'stock'
+            const assetType = item.asset_type || 'stock';
+            // 转义字符串中的特殊字符，防止XSS攻击
+            const code = item.code.replace(/'/g, "\\'");
+            const name = item.name.replace(/'/g, "\\'");
+            return `
+            <div class="search-result-item" onclick="selectBuyAsset('${code}', '${name}', '${assetType}')">
+                <span class="code">${item.code}</span>
+                <span class="name">${item.name}</span>
+                <span class="type">${Utils.getAssetTypeName(assetType)}</span>
+            </div>
+            `;
+        }).join('');
+        
+        results.classList.add('show');
+    } catch (error) {
+        console.error('搜索失败:', error);
+        results.innerHTML = '<div class="search-result-item text-muted">搜索失败，请重试</div>';
+        results.classList.add('show');
+    }
+}
+
+// 选择买入资产
+async function selectBuyAsset(code, name, type) {
+    document.getElementById('buyCode').value = code;
+    document.getElementById('buyName').value = name;
+    document.getElementById('buyAssetType').value = type;
+    document.getElementById('buySearchResults').classList.remove('show');
+    
+    selectedBuyAsset = { code, name, type };
+    
+    // 本地管理版本：不获取实时价格，价格由用户输入
+    // 清空价格输入框，让用户手动输入
+    document.getElementById('buyPrice').value = '';
+    document.getElementById('buyPrice').focus();
+    
+    updateBuyPreview();
+}
+
+// 清除搜索
+function clearSearch(type) {
+    if (type === 'buy') {
+        document.getElementById('buyCode').value = '';
+        document.getElementById('buyName').value = '';
+        document.getElementById('buySearchResults').classList.remove('show');
+        selectedBuyAsset = null;
+    }
+}
+
+// 加载持仓列表
+async function loadPortfolio() {
+    try {
+        portfolioData = await API.getPortfolio();
+        
+        const select = document.getElementById('sellAsset');
+        select.innerHTML = '<option value="">-- 请选择要卖出的持仓 --</option>';
+        
+        portfolioData.forEach(asset => {
+            const option = document.createElement('option');
+            option.value = asset.code;
+            option.textContent = `${asset.code} - ${asset.name} (持仓: ${asset.quantity})`;
+            option.dataset.asset = JSON.stringify(asset);
+            select.appendChild(option);
+        });
+    } catch (error) {
+        console.error('加载持仓失败:', error);
+    }
+}
+
+// 选择卖出资产
+function onSelectSellAsset() {
+    const select = document.getElementById('sellAsset');
+    const option = select.options[select.selectedIndex];
+    
+    if (!option.value) {
+        document.getElementById('sellName').value = '';
+        document.getElementById('sellAvailable').value = '';
+        document.getElementById('sellQuantity').value = '';
+        document.getElementById('sellPrice').value = '';
+        document.getElementById('sellSubmitBtn').disabled = true;
+        selectedSellAsset = null;
+        return;
+    }
+    
+    selectedSellAsset = JSON.parse(option.dataset.asset);
+    
+    document.getElementById('sellName').value = selectedSellAsset.name;
+    document.getElementById('sellAvailable').value = selectedSellAsset.quantity;
+    document.getElementById('sellQuantity').max = selectedSellAsset.quantity;
+    document.getElementById('sellPrice').value = selectedSellAsset.current_price || '';
+    document.getElementById('sellSubmitBtn').disabled = false;
+    
+    updateSellPreview();
+}
+
+// 卖出全部
+function sellAll() {
+    if (selectedSellAsset) {
+        document.getElementById('sellQuantity').value = selectedSellAsset.quantity;
+        updateSellPreview();
+    }
+}
+
+// 更新买入预览
+function updateBuyPreview() {
+    const quantity = parseFloat(document.getElementById('buyQuantity').value) || 0;
+    const price = parseFloat(document.getElementById('buyPrice').value) || 0;
+    const amount = quantity * price;
+    
+    const preview = document.getElementById('buyPreview');
+    if (quantity > 0 && price > 0) {
+        document.getElementById('buyAmount').textContent = '¥' + Utils.formatMoney(amount);
+        preview.style.display = 'block';
+    } else {
+        preview.style.display = 'none';
+    }
+}
+
+// 更新卖出预览
+function updateSellPreview() {
+    if (!selectedSellAsset) return;
+    
+    const quantity = parseFloat(document.getElementById('sellQuantity').value) || 0;
+    const price = parseFloat(document.getElementById('sellPrice').value) || 0;
+    const fee = parseFloat(document.getElementById('sellFee').value) || 0;
+    
+    const amount = quantity * price;
+    const cost = quantity * selectedSellAsset.avg_cost;
+    const profit = amount - cost - fee;
+    
+    const preview = document.getElementById('sellPreview');
+    if (quantity > 0 && price > 0) {
+        document.getElementById('sellAmount').textContent = '¥' + Utils.formatMoney(amount);
+        
+        const profitEl = document.getElementById('sellProfit');
+        profitEl.textContent = '¥' + Utils.formatMoney(profit);
+        profitEl.className = Utils.getProfitClass(profit);
+        
+        preview.style.display = 'block';
+    } else {
+        preview.style.display = 'none';
+    }
+}
+
+// 处理买入
+async function handleBuy(event) {
+    event.preventDefault();
+    
+    const code = document.getElementById('buyCode').value.trim();
+    const name = document.getElementById('buyName').value.trim();
+    const assetType = document.getElementById('buyAssetType').value;
+    const quantity = parseFloat(document.getElementById('buyQuantity').value);
+    const price = parseFloat(document.getElementById('buyPrice').value);
+    const date = document.getElementById('buyDate').value;
+    const fee = parseFloat(document.getElementById('buyFee').value) || 0;
+    const note = document.getElementById('buyNote').value.trim();
+    
+    if (!code) {
+        Toast.warning('请选择或输入资产代码');
+        return;
+    }
+    
+    if (!name) {
+        Toast.warning('请输入资产名称');
+        return;
+    }
+    
+    if (!quantity || quantity <= 0) {
+        Toast.warning('请输入有效的买入数量');
+        return;
+    }
+    
+    if (!price || price <= 0) {
+        Toast.warning('请输入有效的买入价格');
+        return;
+    }
+    
+    Loading.show();
+    
+    try {
+        const result = await API.buy({
+            code,
+            name,
+            asset_type: assetType,
+            quantity,
+            price,
+            date,
+            fee,
+            note
+        });
+        
+        Toast.success(result.message);
+        
+        // 重置表单
+        document.getElementById('buyForm').reset();
+        document.getElementById('buyDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('buyPreview').style.display = 'none';
+        selectedBuyAsset = null;
+        
+        // 刷新持仓列表
+        await loadPortfolio();
+        
+    } catch (error) {
+        Toast.error('买入失败: ' + error.message);
+    } finally {
+        Loading.hide();
+    }
+}
+
+// 处理卖出
+async function handleSell(event) {
+    event.preventDefault();
+    
+    if (!selectedSellAsset) {
+        Toast.warning('请选择要卖出的持仓');
+        return;
+    }
+    
+    const quantity = parseFloat(document.getElementById('sellQuantity').value);
+    const price = parseFloat(document.getElementById('sellPrice').value);
+    const date = document.getElementById('sellDate').value;
+    const fee = parseFloat(document.getElementById('sellFee').value) || 0;
+    const note = document.getElementById('sellNote').value.trim();
+    
+    if (!quantity || quantity <= 0) {
+        Toast.warning('请输入有效的卖出数量');
+        return;
+    }
+    
+    if (quantity > selectedSellAsset.quantity) {
+        Toast.warning('卖出数量不能超过持仓数量');
+        return;
+    }
+    
+    if (!price || price <= 0) {
+        Toast.warning('请输入有效的卖出价格');
+        return;
+    }
+    
+    Loading.show();
+    
+    try {
+        const result = await API.sell({
+            code: selectedSellAsset.code,
+            quantity,
+            price,
+            date,
+            fee,
+            note
+        });
+        
+        Toast.success(result.message);
+        
+        // 重置表单
+        document.getElementById('sellForm').reset();
+        document.getElementById('sellDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('sellPreview').style.display = 'none';
+        document.getElementById('sellSubmitBtn').disabled = true;
+        selectedSellAsset = null;
+        
+        // 刷新持仓列表
+        await loadPortfolio();
+        
+    } catch (error) {
+        Toast.error('卖出失败: ' + error.message);
+    } finally {
+        Loading.hide();
+    }
+}
+</script>
+{% endblock %}
