@@ -167,6 +167,12 @@ const API = {
         return this.get('/api/transactions' + (query ? '?' + query : ''));
     },
 
+    async deleteTransaction(transactionId) {
+        return this.request(`/api/transactions/${transactionId}`, {
+            method: 'DELETE'
+        });
+    },
+
     // 行情相关
     async getQuote(code, type = 'stock') {
         return this.get(`/api/market/quote/${code}?type=${type}`);

@@ -154,6 +154,30 @@ class DataService:
         data['transactions'] = transactions
         self._write_json(TRANSACTIONS_FILE, data)
     
+    def delete_transaction(self, transaction_id: str) -> bool:
+        """删除交易记录"""
+        data = self._read_json(TRANSACTIONS_FILE)
+        transactions = data.get('transactions', [])
+        
+        original_len = len(transactions)
+        transactions = [t for t in transactions if t['id'] != transaction_id]
+        
+        if len(transactions) < original_len:
+            data['transactions'] = transactions
+            self._write_json(TRANSACTIONS_FILE, data)
+            return True
+        return False
+    
+    def get_transaction_by_id(self, transaction_id: str) -> Optional[Transaction]:
+        """根据ID获取交易记录"""
+        data = self._read_json(TRANSACTIONS_FILE)
+        transactions = data.get('transactions', [])
+        
+        for t in transactions:
+            if t['id'] == transaction_id:
+                return Transaction.from_dict(t)
+        return None
+    
     # ============ 价格缓存操作 ============
     
     def get_price_cache(self) -> Dict[str, Any]:

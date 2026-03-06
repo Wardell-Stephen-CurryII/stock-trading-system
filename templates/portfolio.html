@@ -351,15 +351,10 @@ function editPrice(code, currentPrice) {
         
         Loading.show();
         try {
-            const result = await API.updateAssetPrice(code, newPrice);
-            if (result.success) {
-                portfolioData = result.data;
-                renderPortfolio();
-                updateSummary();
-                Toast.success('价格已更新');
-            } else {
-                Toast.error('更新失败: ' + result.error);
-            }
+            portfolioData = await API.updateAssetPrice(code, newPrice);
+            renderPortfolio();
+            updateSummary();
+            Toast.success('价格已更新');
         } catch (error) {
             Toast.error('更新失败: ' + error.message);
         } finally {

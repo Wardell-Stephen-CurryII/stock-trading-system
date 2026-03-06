@@ -162,6 +162,16 @@ def api_get_transactions():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+@app.route('/api/transactions/<transaction_id>', methods=['DELETE'])
+def api_delete_transaction(transaction_id):
+    """删除交易记录"""
+    try:
+        result = transaction_service.delete_transaction(transaction_id)
+        return jsonify({'success': True, 'data': result})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 @app.route('/api/market/quote/<code>', methods=['GET'])
 def api_get_quote(code):
     """获取实时行情"""

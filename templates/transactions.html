@@ -109,6 +109,7 @@
                         <th class="text-end">手续费</th>
                         <th class="text-end">已实现盈亏</th>
                         <th>备注</th>
+                        <th class="text-center">操作</th>
                     </tr>
                 </thead>
                 <tbody id="transactionsBody">
@@ -186,7 +187,7 @@ function renderTransactions() {
         const profitClass = t.realized_profit ? Utils.getProfitClass(t.realized_profit) : '';
         
         return `
-            <tr>
+            <tr data-transaction-id="${t.id}">
                 <td>${t.date}</td>
                 <td>
                     <span class="badge ${isBuy ? 'badge-buy' : 'badge-sell'}">
@@ -208,6 +209,11 @@ function renderTransactions() {
                     ${t.realized_profit !== null ? '¥' + Utils.formatMoney(t.realized_profit) : '-'}
                 </td>
                 <td class="text-muted">${t.note || '-'}</td>
+                <td class="text-center">
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteTransaction('${t.id}', '${t.asset_name}', '${t.asset_code}', '${t.action}', ${t.quantity})" title="删除交易记录">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
             </tr>
         `;
     }).join('');
@@ -284,6 +290,40 @@ function clearFilter() {
     document.getElementById('filterStartDate').value = startDate.toISOString().split('T')[0];
     
     loadTransactions();
+}
+
+// 删除交易记录
+async function deleteTransaction(transactionId, assetName, assetCode, action, quantity) {
+    const actionText = action === 'buy' ? '买入' : '卖出';
+    const confirmMessage = `确定要删除这条交易记录吗？\n\n${assetName}(${assetCode})\n${actionText} ${quantity}股\n\n删除后，持仓数据也会相应调整。`;
+    
+    if (!confirm(confirmMessage)) {
+        return;
+    }
+    
+    try {
+        Loading.show();
+        const result = await API.deleteTransaction(transactionId);
+        
+        Toast.success(result.message);
+        
+        // 重新加载交易记录
+        await loadTransactions();
+        
+        // 如果当前页面是持仓页面，也刷新持仓数据
+        if (window.location.pathname === '/portfolio') {
+            // 触发持仓页面刷新
+            if (typeof window.refreshPortfolio === 'function') {
+                window.refreshPortfolio();
+            }
+        }
+        
+    } catch (error) {
+        console.error('删除交易记录失败:', error);
+        Toast.error('删除交易记录失败: ' + error.message);
+    } finally {
+        Loading.hide();
+    }
 }
 
 // 导出CSV

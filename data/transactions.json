@@ -1,6 +1,21 @@
 {
   "transactions": [
     {
+      "id": "c4e5d8ec-daf9-41b3-9168-7f61389cb7f4",
+      "asset_code": "159941",
+      "asset_name": "纳指ETF",
+      "asset_type": "etf",
+      "action": "buy",
+      "quantity": 10000.0,
+      "price": 1.0,
+      "amount": 10000.0,
+      "fee": 0.0,
+      "date": "2026-03-06",
+      "note": "",
+      "created_at": "2026-03-06T13:25:24.547241",
+      "realized_profit": null
+    },
+    {
       "id": "aa9dae1e-8db3-4fd0-8e05-aec3ad6db51d",
       "asset_code": "159941",
       "asset_name": "纳指ETF",
@@ -57,34 +72,6 @@
       "date": "2024-04-05",
       "note": "场外基金申购",
       "created_at": "2024-04-05T13:45:00"
-    },
-    {
-      "id": "3",
-      "asset_code": "510300",
-      "asset_name": "沪深300ETF",
-      "asset_type": "etf",
-      "action": "buy",
-      "quantity": 500,
-      "price": 3.8,
-      "amount": 1900.0,
-      "fee": 1.0,
-      "date": "2024-03-10",
-      "note": "指数基金定投",
-      "created_at": "2024-03-10T09:15:00"
-    },
-    {
-      "id": "2",
-      "asset_code": "000858",
-      "asset_name": "五粮液",
-      "asset_type": "stock",
-      "action": "buy",
-      "quantity": 200,
-      "price": 120.5,
-      "amount": 24100.0,
-      "fee": 10.0,
-      "date": "2024-02-20",
-      "note": "白酒板块配置",
-      "created_at": "2024-02-20T14:20:00"
     },
     {
       "id": "1",

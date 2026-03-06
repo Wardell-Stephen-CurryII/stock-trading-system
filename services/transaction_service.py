@@ -217,3 +217,86 @@ class TransactionService:
             'total_fee': round(total_fee, 2),
             'total_realized_profit': round(total_realized_profit, 2)
         }
+    
+    def delete_transaction(self, transaction_id: str) -> Dict[str, Any]:
+        """
+        删除交易记录
+        
+        Args:
+            transaction_id: 交易记录ID
+        
+        Returns:
+            删除结果
+        """
+        # 获取交易记录
+        transaction = data_service.get_transaction_by_id(transaction_id)
+        if not transaction:
+            raise ValueError(f"未找到ID为 {transaction_id} 的交易记录")
+        
+        # 获取资产信息
+        asset = data_service.get_asset_by_code(transaction.asset_code)
+        
+        # 根据交易类型处理持仓
+        if transaction.action == 'buy':
+            # 删除买入交易：需要从持仓中减去相应的数量和成本
+            if asset:
+                # 计算要减去的成本
+                cost_to_remove = transaction.quantity * transaction.price
+                
+                # 如果持仓数量等于或小于交易数量，删除持仓
+                if asset.quantity <= transaction.quantity:
+                    data_service.delete_asset(transaction.asset_code)
+                    asset = None
+                else:
+                    # 更新持仓：减少数量和成本
+                    # 重新计算平均成本
+                    total_cost = asset.total_cost - cost_to_remove
+                    new_quantity = asset.quantity - transaction.quantity
+                    new_avg_cost = total_cost / new_quantity if new_quantity > 0 else 0
+                    
+                    asset.quantity = new_quantity
+                    asset.avg_cost = new_avg_cost
+                    asset.total_cost = total_cost
+                    
+                    data_service.save_asset(asset)
+        
+        elif transaction.action == 'sell':
+            # 删除卖出交易：需要将卖出的数量加回持仓，并调整成本
+            if asset:
+                # 将卖出的数量加回持仓
+                asset.quantity += transaction.quantity
+                
+                # 重新计算平均成本（卖出交易会减少成本，所以删除时需要加回成本）
+                # 注意：卖出时的成本是当时卖出的持仓成本，不是交易价格
+                # 这里简化处理：将卖出的数量按当前平均成本加回
+                cost_to_add = transaction.quantity * asset.avg_cost
+                asset.total_cost += cost_to_add
+                
+                data_service.save_asset(asset)
+            else:
+                # 如果持仓不存在，重新创建持仓
+                # 注意：卖出交易会减少成本，所以删除时需要重新计算
+                # 这里简化处理：使用交易价格作为成本
+                new_asset = Asset(
+                    code=transaction.asset_code,
+                    name=transaction.asset_name,
+                    asset_type=transaction.asset_type,
+                    quantity=transaction.quantity,
+                    avg_cost=transaction.price,
+                    total_cost=transaction.amount
+                )
+                data_service.save_asset(new_asset)
+                asset = new_asset
+        
+        # 删除交易记录
+        success = data_service.delete_transaction(transaction_id)
+        
+        if not success:
+            raise ValueError("删除交易记录失败")
+        
+        return {
+            'success': True,
+            'transaction': transaction.to_dict(),
+            'asset': asset.to_dict() if asset else None,
+            'message': f'成功删除交易记录: {transaction.asset_name}({transaction.asset_code}) {transaction.action} {transaction.quantity}股'
+        }

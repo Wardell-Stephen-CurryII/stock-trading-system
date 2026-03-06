@@ -2,49 +2,34 @@
   "cache": {
     "600519": {
       "code": "600519",
-      "price": 1800.0,
+      "price": 1600.0,
       "change": 0,
       "change_pct": 0,
       "asset_type": "stock",
       "source": "manual",
-      "updated_at": "2026-03-05T10:23:24.001627",
-      "cached_at": "2026-03-05T10:23:24.001781"
-    },
-    "000858": {
-      "code": "000858",
-      "name": "五粮液",
-      "price": 178.27,
-      "change": 0.51,
-      "change_pct": 0.29,
-      "asset_type": "stock",
-      "is_mock": true,
-      "source": "mock",
-      "updated_at": "2026-03-05T10:00:15.316057",
-      "cached_at": "2026-03-05T10:00:15.316372"
-    },
-    "510300": {
-      "code": "510300",
-      "name": "沪深300ETF",
-      "price": 4.79,
-      "change": -0.07,
-      "change_pct": -1.49,
-      "asset_type": "etf",
-      "is_mock": true,
-      "source": "mock",
-      "updated_at": "2026-03-05T10:00:45.330499",
-      "cached_at": "2026-03-05T10:00:45.332621"
+      "updated_at": "2026-03-06T14:42:21.845917",
+      "cached_at": "2026-03-06T14:42:21.846057"
     },
     "000001": {
       "code": "000001",
-      "name": "",
-      "price": 1.092,
-      "nav": 1.092,
-      "change": -0.005,
-      "change_pct": -0.46,
+      "price": 2.0,
+      "change": 0,
+      "change_pct": 0,
       "asset_type": "fund",
-      "updated_at": "2026-03-05T10:00:48.091191",
-      "cached_at": "2026-03-05T10:00:48.091662"
+      "source": "manual",
+      "updated_at": "2026-03-06T14:49:35.785669",
+      "cached_at": "2026-03-06T14:49:35.785824"
+    },
+    "159941": {
+      "code": "159941",
+      "price": 2.0,
+      "change": 0,
+      "change_pct": 0,
+      "asset_type": "etf",
+      "source": "manual",
+      "updated_at": "2026-03-06T14:58:16.323169",
+      "cached_at": "2026-03-06T14:58:16.323313"
     }
   },
-  "updated_at": "2026-03-05T10:23:24.001790"
+  "updated_at": "2026-03-06T14:58:16.323320"
 }
